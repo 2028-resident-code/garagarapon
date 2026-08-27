@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本格3D風ガラガラ ビンゴマシーン</title>
+  <style>
+    :root {
+      --bg-color: #0f111a;
+      --card-bg: #1a1d2e;
+      --card-border: #2a2f4c;
+      --accent-color: #e94560;
+      --gold-primary: #f39c12;
+      --gold-light: #f1c40f;
+      --gold-dark: #b7950b;
+      --text-color: #ffffff;
+      --wood-dark: #5c3a21;
+      --wood-light: #8b5a2b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Helvetica Neue', Arial, 'ヒラギノ角ゴ Pro W3', 'Hiragino Kaku Gothic Pro', メイリオ, Meiryo, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ヘッダー＆設定 */
+    header {
+      width: 100%;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(26, 29, 46, 0.8);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: var(--gold-primary);
+      text-shadow: 0 0 10px rgba(243, 156, 18, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .config-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 17, 26, 0.6);
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+    }
+
+    .config-panel label {
+      font-size: 0.85rem;
+      color: #bbb;
+    }
+
+    .config-panel input {
+      width: 55px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--gold-dark);
+      background: var(--card-bg);
+      color: #fff;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    /* メインステージ */
+    .hero-stage {
+      width: 100%;
+      max-width: 1400px;
+      min-height: 75vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 30px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero-stage {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+    }
+
+    /* ガラガラ本体領域 */
+    .garapon-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #252a45 0%, #1a1d2e 100%);
+      border-radius: 24px;
+      padding: 30px;
+      border: 2px solid var(--card-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(243, 156, 18, 0.05);
+      position: relative;
+    }
+
+    canvas {
+      filter: drop-shadow(0 15px 15px rgba(0,0,0,0.5));
+    }
+
+    /* コントロールボタン */
+    .controls {
+      margin-top: 25px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    button {
+      padding: 14px 28px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      letter-spacing: 1px;
+    }
+
+    .btn-draw {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      color: #1a1a1a;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+      border: 2px solid #fff;
+    }
+
+    .btn-draw:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 12px 25px rgba(243, 156, 18, 0.5);
+      background: linear-gradient(135deg, #fff07c, var(--gold-primary));
+    }
+
+    .btn-draw:disabled, .btn-audience:disabled {
+      background: #444;
+      color: #888;
+      border-color: #555;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-audience {
+      background: linear-gradient(135deg, #9b59b6, #8e44ad);
+      color: #fff;
+      border: 1px solid #d291bc;
+    }
+
+    .btn-audience:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 12px 25px rgba(155, 89, 182, 0.5);
+      background: linear-gradient(135deg, #af7ac5, #9b59b6);
+    }
+
+    .btn-reset {
+      background: #2a2f4c;
+      color: #ccc;
+      border: 1px solid #444;
+    }
+
+    .btn-reset:hover {
+      background: #e94560;
+      color: #fff;
+      border-color: #fff;
+    }
+
+    /* 当選番号ディスプレイ */
+    .display-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #232845 0%, #151828 100%);
+      border-radius: 24px;
+      padding: 40px;
+      border: 2px solid var(--card-border);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      height: 100%;
+      min-height: 420px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .display-area::before {
+      content: '';
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(243, 156, 18, 0.15) 0%, rgba(0,0,0,0) 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .display-label {
+      font-size: 1.2rem;
+      color: #888eac;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+
+    .big-ball {
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1c40f 40%, #b7950b 85%, #5d4a03 100%);
+      box-shadow: inset -10px -10px 30px rgba(0, 0, 0, 0.6),
+                  inset 10px 10px 20px rgba(255, 255, 255, 0.8),
+                  0 20px 40px rgba(0, 0, 0, 0.6),
+                  0 0 50px rgba(243, 156, 18, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .big-ball.pop {
+      animation: ballPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes ballPop {
+      0% { transform: scale(0.2) rotate(-180deg); opacity: 0; }
+      70% { transform: scale(1.15) rotate(10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .big-number {
+      font-size: 8rem;
+      font-weight: 900;
+      color: #1a1a2e;
+      text-shadow: 2px 2px 0 rgba(255,255,255,0.4), -1px -1px 0 rgba(0,0,0,0.3);
+      line-height: 1;
+      user-select: none;
+    }
+
+    .scroll-indicator {
+      margin-top: 20px;
+      color: #666d8f;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: bounce 2s infinite;
+      cursor: pointer;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-8px); }
+      60% { transform: translateY(-4px); }
+    }
+
+    /* 数字一覧エリア */
+    .board-section {
+      width: 100%;
+      max-width: 1300px;
+      padding: 50px 20px 80px;
+    }
+
+    .board-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 35px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .board-title {
+      font-size: 1.4rem;
+      color: var(--gold-primary);
+      font-weight: bold;
+    }
+
+    .board-sub {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .num-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f111a;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: #555c7d;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.25s ease;
+      border: 1px solid #22263d;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .num-cell:hover {
+      border-color: var(--gold-primary);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .num-cell.selected {
+      background: linear-gradient(135deg, #e94560, #b81b37);
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(233, 69, 96, 0.6), inset 0 2px 4px rgba(255,255,255,0.4);
+      border-color: #ff7b93;
+      transform: scale(1.05);
+    }
+
+    /* モーダル */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: linear-gradient(135deg, #1a1d2e, #0f111a);
+      padding: 40px;
+      border-radius: 24px;
+      text-align: center;
+      border: 2px solid var(--gold-primary);
+      box-shadow: 0 0 50px rgba(243, 156, 18, 0.4);
+      max-width: 450px;
+      transform: scale(0.8);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+
+    .modal-content h2 {
+      color: var(--gold-light);
+      font-size: 2rem;
+      margin-bottom: 15px;
+    }
+
+    .modal-content p {
+      margin-bottom: 25px;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: #ccc;
+    }
+
+    .modal-btn {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-primary));
+      color: #000;
+      padding: 12px 35px;
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <h1>🎰 BINGO LOTTERY</h1>
+    <div class="config-panel">
+      <label for="event-rate">観客指名イベント確率:</label>
+      <input type="number" id="event-rate" value="15" min="0" max="100">%
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="hero-stage">
+    <!-- ガラガラ描画領域 -->
+    <div class="garapon-area">
+      <canvas id="bingoCanvas" width="420" height="360"></canvas>
+      <div class="controls">
+        <button id="drawBtn" class="btn-draw">ガラガラを回す</button>
+        <button id="audienceBtn" class="btn-audience">🎤 観客指名</button>
+        <button id="resetBtn" class="btn-reset">リセット</button>
+      </div>
+    </div>
+
+    <!-- 超巨大当選番号ディスプレイ -->
+    <div class="display-area">
+      <div class="display-label">Selected Number</div>
+      <div class="big-ball" id="bigBall">
+        <div class="big-number" id="resultNumber">--</div>
+      </div>
+      <div class="scroll-indicator" id="scrollIndicator">
+        ▼ 下にスクロールして全数字一覧を表示
+      </div>
+    </div>
+  </main>
+
+  <!-- 全数字一覧 (1~75) -->
+  <section class="board-section" id="boardSection">
+    <div class="board-card">
+      <div class="board-header">
+        <div class="board-title">数字一覧（1 ～ 75）</div>
+        <div class="board-sub">※数字をクリックすると手動で選択/解除できます（観客指名用）</div>
+      </div>
+      <div class="grid" id="numberGrid"></div>
+    </div>
+  </section>
+
+  <!-- 観客指名イベント モーダル -->
+  <div class="modal-overlay" id="eventModal">
+    <div class="modal-content">
+      <h2>🎤 観客指名タイム！</h2>
+      <p>観客の方に<strong>好きな数字</strong>を選んでもらいましょう！<br><br>選んでもらった数字を、画面下の一覧から直接クリックしてください。</p>
+      <button class="modal-btn" id="closeModalBtn">了解！</button>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_NUMBERS = 75;
+    let availableNumbers = Array.from({length: TOTAL_NUMBERS}, (_, i) => i + 1);
+    let isAnimating = false;
+
+    // Web Audio API による効果音生成（Wi-Fi/外部音源不要）
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // 「ガラガラガラ...」という回転音
+    function playRollSound() {
+      try {
+        const ctx = getAudioContext();
+        const bufferSize = ctx.sampleRate * 0.05;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 300 + Math.random() * 200;
+        filter.Q.value = 3;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        noise.start();
+      } catch (e) {}
+    }
+
+    // 「ジャン！」という豪華なファンファーレ音
+    function playJamboundSound() {
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+
+        // 1. インパクトノイズ
+        const noiseBufferSize = ctx.sampleRate * 1.2;
+        const noiseBuffer = ctx.createBuffer(1, noiseBufferSize, ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseBufferSize; i++) {
+          output[i] = (Math.random() * 2 - 1);
+        }
+        const whiteNoise = ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'highpass';
+        noiseFilter.frequency.value = 3000;
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.3, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+
+        whiteNoise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        whiteNoise.start(now);
+
+        // 2. 「ジャン！」の和音 (C, E, G, C)
+        const freqs = [523.25, 659.25, 783.99, 1046.50];
+        freqs.forEach(freq => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 1.5);
+        });
+      } catch (e) {}
+    }
+
+    // DOM要素
+    const canvas = document.getElementById('bingoCanvas');
+    const ctx = canvas.getContext('2d');
+    const drawBtn = document.getElementById('drawBtn');
+    const audienceBtn = document.getElementById('audienceBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultNumberEl = document.getElementById('resultNumber');
+    const bigBallEl = document.getElementById('bigBall');
+    const numberGridEl = document.getElementById('numberGrid');
+    const eventRateInput = document.getElementById('event-rate');
+    const eventModal = document.getElementById('eventModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const scrollIndicator = document.getElementById('scrollIndicator');
+
+    scrollIndicator.addEventListener('click', () => {
+      document.getElementById('boardSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // 数字一覧の初期化
+    function initGrid() {
+      numberGridEl.innerHTML = '';
+      for (let i = 1; i <= TOTAL_NUMBERS; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'num-cell';
+        cell.id = `cell-${i}`;
+        cell.textContent = i;
+        cell.addEventListener('click', () => toggleManualSelect(i));
+        numberGridEl.appendChild(cell);
+      }
+    }
+
+    function toggleManualSelect(num) {
+      if (isAnimating) return;
+
+      const index = availableNumbers.indexOf(num);
+      const cell = document.getElementById(`cell-${num}`);
+
+      if (index !== -1) {
+        availableNumbers.splice(index, 1);
+        cell.classList.add('selected');
+        updateBigDisplay(num);
+      } else {
+        availableNumbers.push(num);
+        availableNumbers.sort((a, b) => a - b);
+        cell.classList.remove('selected');
+      }
+    }
+
+    function updateBigDisplay(num) {
+      resultNumberEl.textContent = num;
+      bigBallEl.classList.remove('pop');
+      void bigBallEl.offsetWidth;
+      bigBallEl.classList.add('pop');
+    }
+
+    // ガラガラ描画
+    const center = { x: 210, y: 160 };
+    const drumRadius = 105;
+    let rotationAngle = 0;
+    let balls = [];
+
+    function initBalls() {
+      balls = [];
+      const ballColors = ['#e94560', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e67e22'];
+      for (let i = 0; i < 35; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.random() * (drumRadius - 25);
+        balls.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist,
+          r: 8,
+          color: ballColors[Math.floor(Math.random() * ballColors.length)],
+          vx: (Math.random() - 0.5) * 2,
+          vy: (Math.random() - 0.5) * 2
+        });
+      }
+    }
+
+    function drawGarapon(ejectedBall = null) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 木製台座
+      const baseGrad = ctx.createLinearGradient(center.x - 120, 0, center.x + 120, 0);
+      baseGrad.addColorStop(0, '#3a2010');
+      baseGrad.addColorStop(0.5, '#6a3b1d');
+      baseGrad.addColorStop(1, '#2d180c');
+      
+      ctx.fillStyle = baseGrad;
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 15;
+      ctx.shadowOffsetY = 8;
+
+      ctx.beginPath();
+      ctx.roundRect(center.x - 110, center.y + drumRadius + 20, 220, 25, 8);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // 支柱
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = '#522e17';
+      ctx.beginPath();
+      ctx.moveTo(center.x - 85, center.y + drumRadius + 20);
+      ctx.lineTo(center.x - 15, center.y);
+      ctx.moveTo(center.x + 85, center.y + drumRadius + 20);
+      ctx.lineTo(center.x + 15, center.y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f1c40f';
+      ctx.beginPath();
+      ctx.arc(center.x - 85, center.y + drumRadius + 20, 7, 0, Math.PI * 2);
+      ctx.arc(center.x + 85, center.y + drumRadius + 20, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 受け皿
+      ctx.fillStyle = '#b7950b';
+      ctx.beginPath();
+      ctx.ellipse(center.x + 80, center.y + drumRadius + 15, 25, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7d6608';
+      ctx.beginPath();
+      ctx.ellipse(center.x + 80, center.y + drumRadius + 15, 20, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 回転ドラム
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.rotate(rotationAngle);
+
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI / 4) * i;
+        const x = drumRadius * Math.cos(a);
+        const y = drumRadius * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // 内部羽
+      ctx.strokeStyle = 'rgba(241, 196, 15, 0.5)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(0, -drumRadius + 10);
+      ctx.moveTo(0, 0); ctx.lineTo(drumRadius - 10, 0);
+      ctx.stroke();
+
+      // 内部ボール
+      balls.forEach(b => {
+        if (isAnimating) {
+          b.x += b.vx + Math.sin(rotationAngle) * 2;
+          b.y += b.vy + Math.cos(rotationAngle) * 2 + 0.8;
+
+          const dist = Math.sqrt(b.x * b.x + b.y * b.y);
+          if (dist > drumRadius - 16) {
+            b.x *= 0.85;
+            b.y *= 0.85;
+            b.vx = (Math.random() - 0.5) * 4;
+            b.vy = (Math.random() - 0.5) * 4;
+          }
+        }
+
+        const bGrad = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, b.r);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.4, b.color);
+        bGrad.addColorStop(1, '#000000');
+
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = bGrad;
+        ctx.fill();
+      });
+
+      ctx.restore();
+
+      // ハンドル
+      ctx.fillStyle = '#f1c40f';
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.rotate(rotationAngle);
+      
+      ctx.strokeStyle = '#d4ac0d';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(45, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = '#522e17';
+      ctx.beginPath();
+      ctx.arc(45, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 排出玉
+      if (ejectedBall) {
+        const eGrad = ctx.createRadialGradient(ejectedBall.x - 3, ejectedBall.y - 3, 2, ejectedBall.x, ejectedBall.y, 12);
+        eGrad.addColorStop(0, '#ffffff');
+        eGrad.addColorStop(0.3, '#f1c40f');
+        eGrad.addColorStop(1, '#9a7d0a');
+
+        ctx.beginPath();
+        ctx.arc(ejectedBall.x, ejectedBall.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = eGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ejectedBall.num, ejectedBall.x, ejectedBall.y);
+      }
+    }
+
+    // 観客イベントモーダル表示
+    function showAudienceEvent() {
+      if (isAnimating) return;
+      eventModal.classList.add('active');
+    }
+
+    // 抽選アニメーション
+    function drawNumber() {
+      if (availableNumbers.length === 0) {
+        alert('すべての数字が出揃いました！');
+        return;
+      }
+
+      // 確率による自動観客イベント判定
+      const rate = parseFloat(eventRateInput.value) || 0;
+      if (Math.random() * 100 < rate) {
+        showAudienceEvent();
+        return;
+      }
+
+      isAnimating = true;
+      drawBtn.disabled = true;
+      audienceBtn.disabled = true;
+
+      const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+      const selectedNum = availableNumbers[randomIndex];
+      availableNumbers.splice(randomIndex, 1);
+
+      let startTime = null;
+      const duration = 5000;
+      let ejectedBall = null;
+      let soundPlayed = false;
+      let lastRollSoundTime = 0;
+
+      function animate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+
+        let speed = 0.18;
+        if (elapsed > duration - 1000) {
+          speed = 0.05;
+        }
+        rotationAngle += speed;
+
+        // 回転中のサウンド
+        if (elapsed < duration - 800 && timestamp - lastRollSoundTime > 180) {
+          playRollSound();
+          lastRollSoundTime = timestamp;
+        }
+
+        drawGarapon(ejectedBall);
+
+        // ラスト0.8秒で玉が転がり出ると同時に「ジャン！」
+        if (elapsed > duration - 800) {
+          if (!ejectedBall) {
+            ejectedBall = { x: center.x + 35, y: center.y + 60, num: selectedNum };
+          } else if (ejectedBall.x < center.x + 80) {
+            ejectedBall.x += 1.8;
+            ejectedBall.y += 1.3;
+          }
+
+          if (!soundPlayed) {
+            playJamboundSound();
+            soundPlayed = true;
+          }
+        }
+
+        if (elapsed < duration) {
+          requestAnimationFrame(animate);
+        } else {
+          isAnimating = false;
+          drawBtn.disabled = false;
+          audienceBtn.disabled = false;
+          updateBigDisplay(selectedNum);
+          document.getElementById(`cell-${selectedNum}`).classList.add('selected');
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function resetGame() {
+      if (confirm('リセットしてもいいですか？\n※現在の進行状況がクリアされます。')) {
+        availableNumbers = Array.from({length: TOTAL_NUMBERS}, (_, i) => i + 1);
+        resultNumberEl.textContent = '--';
+        bigBallEl.classList.remove('pop');
+        initGrid();
+        initBalls();
+        drawGarapon();
+      }
+    }
+
+    // イベント設定
+    drawBtn.addEventListener('click', drawNumber);
+    audienceBtn.addEventListener('click', showAudienceEvent);
+    resetBtn.addEventListener('click', resetGame);
+    closeModalBtn.addEventListener('click', () => {
+      eventModal.classList.remove('active');
+    });
+
+    // 初期化
+    initGrid();
+    initBalls();
+    drawGarapon();
+  </script>
+</body>
+</html>
